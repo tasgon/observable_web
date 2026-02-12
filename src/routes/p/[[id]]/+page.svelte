@@ -23,7 +23,7 @@
   <input
     bind:value={query}
     placeholder="Search entries..."
-    class="w-full mx-2 bg-neutral-900 focus:outline-none"
+    class="w-full px-2 bg-neutral-900 focus:outline-none"
   />
 </div>
 <table class="border-b w-full">
