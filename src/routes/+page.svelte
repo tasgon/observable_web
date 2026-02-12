@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
-  import { localData, notification } from '$lib/stores';
+  import { localFile } from '$lib/stores';
   import logo from '../assets/logo.png';
 
   $: {
@@ -12,16 +12,7 @@
   let files: FileList | null = null;
 
   $: if (files && files?.length > 0) {
-    const file = files[0];
-    file.arrayBuffer().then((data) => {
-      try {
-        let string_data = new TextDecoder().decode(data);
-        $localData = JSON.parse(string_data);
-        goto('/p');
-      } catch (e) {
-        $notification = `Couldn't open ${file.name}: ${e}`;
-      }
-    });
+    $localFile = files[0];
   }
 </script>
 
