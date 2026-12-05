@@ -1,10 +1,10 @@
 import { getProfile } from '$lib/server/profile-storage';
 import { error } from '@sveltejs/kit';
 
-export async function GET({ params, platform }) {
+export async function GET({ params }) {
   const { id } = params;
   if (!/^[A-Za-z0-9]{10}$/.test(id)) error(404, 'Profile not found');
-  const profile = await getProfile(id, platform?.env);
+  const profile = await getProfile(id);
   if (!profile) error(404, 'Profile not found');
 
   return new Response(profile, {
