@@ -46,6 +46,8 @@ export async function load({ params, fetch }) {
     }
   } else {
     const res = await fetch(`/v1/get/${params.id}`);
+    if (!res.ok)
+      error(res.status, res.status === 404 ? 'Profile not found' : 'Unable to load profile');
     data = await res.json();
   }
   console.log(data);

@@ -1,15 +1,12 @@
-import { sqids, db } from '$lib';
-import { json } from '@sveltejs/kit';
+import { getProfile, profileIdPattern } from '$lib/server/profile-storage';
+import { error, json } from '@sveltejs/kit';
 
 export async function GET({ params }) {
-  const [id] = sqids.decode(params.id);
-  const { rows } = await db.execute({
-    sql: 'SELECT contents FROM profiles WHERE id = ?',
-    args: [id]
-  });
-
-  if (rows.length > 0) {
-    return new Response(rows[0].contents as ArrayBuffer, {
+  const { id } = params;
+  if (profileIdPattern.test(id)) {
+    const profile = await getProfile(id);
+    if (!profile) error(404, 'Profile not found');
+    return new Response(profile, {
       headers: {
         'Content-Type': 'application/json',
         'Content-Encoding': 'gzip'
@@ -18,7 +15,9 @@ export async function GET({ params }) {
     });
   }
 
-  const req = await fetch(`https://observable-old.tas.sh/v1/get/${params.id}`);
-  const data = await req.json();
-  return json(data);
+  if (!/^[a-zA-Z0-9_-]+$/.test(id)) error(404, 'Profile not found');
+  const legacy = await fetch(`https://observable-old.tas.sh/v1/get/${id}`);
+  if (legacy.status === 404) error(404, 'Profile not found');
+  if (!legacy.ok) error(502, 'Legacy profile service unavailable');
+  return json(await legacy.json());
 }
