@@ -20,7 +20,16 @@ function randomProfileId() {
 function requestObject(id: string, init?: RequestInit) {
   const { S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY } = env;
   if (!S3_ENDPOINT || !S3_REGION || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) {
-    throw new Error('S3 profile storage is not configured');
+    const missing = Object.entries({
+      S3_ENDPOINT,
+      S3_REGION,
+      S3_BUCKET,
+      S3_ACCESS_KEY_ID,
+      S3_SECRET_ACCESS_KEY
+    })
+      .filter(([, value]) => !value)
+      .map(([name]) => name);
+    throw new Error(`S3 profile storage is missing bindings: ${missing.join(', ')}`);
   }
 
   const client = new AwsClient({
