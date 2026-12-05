@@ -13,4 +13,4 @@ Create a private Backblaze B2 bucket and a bucket-scoped application key with **
 | `B2_KEY_ID`          | Application key ID                                                     |
 | `B2_APPLICATION_KEY` | Application key (store as a secret)                                    |
 
-New uploads are stored as `profiles/<id>.json.gz`. The app serves them through `/v1/get/<id>`.
+New uploads receive a random 10-character ID using uppercase letters, lowercase letters, and digits. They are stored as `profiles/<id>.json.gz` and served through `/v1/get/<id>`.

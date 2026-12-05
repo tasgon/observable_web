@@ -1,18 +1,23 @@
 import { getProfile, profileIdPattern } from '$lib/server/profile-storage';
 import { error, json } from '@sveltejs/kit';
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 export async function GET({ params }) {
   const { id } = params;
-  if (profileIdPattern.test(id)) {
+  const isUuid = uuidPattern.test(id);
+  if (isUuid || profileIdPattern.test(id)) {
     const profile = await getProfile(id);
-    if (!profile) error(404, 'Profile not found');
-    return new Response(profile, {
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Encoding': 'gzip'
-      },
-      encodeBody: 'manual'
-    });
+    if (profile) {
+      return new Response(profile, {
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Encoding': 'gzip'
+        },
+        encodeBody: 'manual'
+      });
+    }
+    if (isUuid) error(404, 'Profile not found');
   }
 
   if (!/^[a-zA-Z0-9_-]+$/.test(id)) error(404, 'Profile not found');

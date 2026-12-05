@@ -1,8 +1,27 @@
 import { env } from '$env/dynamic/private';
 import { AwsClient } from 'aws4fetch';
 
-export const profileIdPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const profileIdLength = 10;
+const profileIdAlphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const randomByteLimit = 256 - (256 % profileIdAlphabet.length);
+
+export const profileIdPattern = /^[A-Za-z0-9]{10}$/;
+
+function randomProfileId() {
+  const bytes = new Uint8Array(profileIdLength);
+  let id = '';
+
+  while (id.length < profileIdLength) {
+    for (const byte of crypto.getRandomValues(bytes)) {
+      // Discard the remainder so each character is equally likely.
+      if (byte >= randomByteLimit) continue;
+      id += profileIdAlphabet[byte % profileIdAlphabet.length];
+      if (id.length === profileIdLength) break;
+    }
+  }
+
+  return id;
+}
 
 function requestObject(id: string, init?: RequestInit) {
   const { B2_REGION, B2_BUCKET, B2_KEY_ID, B2_APPLICATION_KEY } = env;
@@ -21,7 +40,23 @@ function requestObject(id: string, init?: RequestInit) {
   return client.fetch(url, { ...init, redirect: 'manual' });
 }
 
-export async function putProfile(id: string, data: ArrayBuffer) {
+export async function saveProfile(data: ArrayBuffer) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const id = randomProfileId();
+    const existing = await requestObject(id, { method: 'HEAD' });
+    if (existing.ok) continue;
+    if (existing.status !== 404) {
+      throw new Error(`Backblaze B2 profile lookup failed (HTTP ${existing.status})`);
+    }
+
+    await putProfile(id, data);
+    return id;
+  }
+
+  throw new Error('Unable to allocate a profile ID');
+}
+
+async function putProfile(id: string, data: ArrayBuffer) {
   // Store the gzip bytes as a file so the upstream fetch delivers them unchanged.
   const response = await requestObject(id, {
     method: 'PUT',
